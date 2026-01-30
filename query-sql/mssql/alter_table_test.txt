@@ -1,0 +1,19 @@
+-- SQL Test
+-- Microsoft SQL
+-- Database Name: test
+--
+
+-- --------------------------------------------------------
+
+-- Untuk Query No 4 menampilkan nama sales terakhir di areanya.
+--
+
+--
+-- Menambahkan kolom [Area Sales] pada tabel D yang berisi huruf pertama dari kolom [Kode Sales]
+--
+
+ALTER TABLE dbo.D
+ADD [Area Sales] AS LEFT([Kode Sales], 1) PERSISTED;
+
+
+-- --------------------------------------------------------

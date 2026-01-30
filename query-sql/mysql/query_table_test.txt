@@ -1,0 +1,149 @@
+-- SQL Test
+-- MySQL
+-- Database Name: test
+--
+
+-- --------------------------------------------------------
+
+--
+-- 1. Query menampilkan jumlah total penjualan berdasar kode toko baru.
+--
+
+SELECT
+  a.kode_toko_baru as 'Kode Toko Baru',
+  FORMAT(SUM(b.nominal_transaksi), 2) AS 'Nominal Transaksi'
+FROM
+  table_a a
+  INNER JOIN table_b b ON a.kode_toko_baru = b.kode_toko
+  OR a.kode_toko_lama = b.kode_toko
+GROUP BY
+  a.kode_toko_baru
+ORDER BY
+  a.kode_toko_baru;
+
+-- --------------------------------------------------------
+
+--
+-- 2. Query menampilkan daftar toko yang transaksi berdasar kode toko baru.
+--
+
+SELECT
+  a.kode_toko_baru as 'Kode Toko Baru'
+FROM
+  table_a a
+  INNER JOIN table_b b ON a.kode_toko_baru = b.kode_toko
+  OR a.kode_toko_lama = b.kode_toko
+GROUP BY
+  a.kode_toko_baru
+ORDER BY
+  a.kode_toko_baru;
+
+-- --------------------------------------------------------
+
+--
+-- 3. Query menampilkan toko yang memiliki nominal transaksi terbesar berdasar kode toko baru.
+--
+
+SELECT
+  a.kode_toko_baru as 'Kode Toko Baru',
+  FORMAT(SUM(b.nominal_transaksi), 2) AS 'Nominal Transaksi'
+FROM
+  table_a a
+  INNER JOIN table_b b ON a.kode_toko_baru = b.kode_toko
+  OR a.kode_toko_lama = b.kode_toko
+GROUP BY
+  a.kode_toko_baru
+HAVING
+  SUM(b.nominal_transaksi) = (
+    SELECT
+      MAX(transaksi_per_toko)
+    FROM
+      (
+        SELECT
+          a.kode_toko_baru,
+          SUM(b.nominal_transaksi) AS transaksi_per_toko
+        FROM
+          table_a a
+          INNER JOIN table_b b ON a.kode_toko_baru = b.kode_toko
+          OR a.kode_toko_lama = b.kode_toko
+        GROUP BY
+          a.kode_toko_baru
+      ) x
+  );
+
+-- --------------------------------------------------------
+
+--
+-- 4. Query menampilkan nama sales.
+--
+
+--
+-- Menambahkan kolom area_sales pada tabel_d yang berisi huruf pertama dari kolom kode_sales
+--
+
+ALTER TABLE table_d
+ADD area_sales CHAR(1) GENERATED ALWAYS AS (LEFT(kode_sales, 1)) STORED;
+
+--
+-- Query menampilkan nama sales terakhir.
+--
+
+SELECT
+  c.kode_toko AS 'Kode Toko',
+  y.nama_sales AS 'Nama Sales'
+FROM
+  table_c c
+  INNER JOIN (
+    SELECT
+      d.kode_sales,
+      d.nama_sales,
+      d.area_sales
+    FROM
+      table_d d
+      INNER JOIN (
+        SELECT
+          d.area_sales,
+          MAX(d.kode_sales) AS last_kode_sales
+        FROM
+          table_d d
+        GROUP BY
+          d.area_sales
+      ) x ON d.kode_Sales = x.last_kode_sales
+      AND d.area_sales = x.area_sales
+  ) y ON c.area_sales = y.area_sales;
+
+-- --------------------------------------------------------
+
+--
+-- 5. Query menampilkan total nominal transaksi per sales terbaru.
+--
+
+SELECT
+  y.nama_sales AS 'Nama Sales',
+  FORMAT(SUM(b.nominal_transaksi), 2) AS 'Nominal Transaksi'
+FROM
+  table_c c
+  INNER JOIN (
+    SELECT
+      d.kode_sales,
+      d.nama_sales,
+      d.area_sales
+    FROM
+      table_d d
+      INNER JOIN (
+        SELECT
+          d.area_sales,
+          MAX(d.kode_sales) AS last_kode_sales
+        FROM
+          table_d d
+        GROUP BY
+          d.area_sales
+      ) x ON d.kode_Sales = x.last_kode_sales
+      AND d.area_sales = x.area_sales
+  ) y ON c.area_sales = y.area_sales
+  INNER JOIN table_a a ON c.kode_toko = a.kode_toko_baru
+  OR c.kode_toko = a.kode_toko_lama
+  INNER JOIN table_b b ON a.kode_toko_baru = b.kode_toko
+  OR a.kode_toko_lama = b.kode_toko
+GROUP BY
+  y.nama_sales;

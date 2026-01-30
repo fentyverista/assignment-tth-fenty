@@ -1,0 +1,138 @@
+-- SQL Test
+-- Microsoft SQL
+-- Database Name: test
+--
+
+-- --------------------------------------------------------
+
+--
+-- 1. Query menampilkan jumlah total penjualan berdasar kode toko baru.
+--
+
+SELECT
+  a.[Kode Baru] as 'Kode Toko Baru',
+  FORMAT(SUM(b.[Nominal Transaksi]), 'N2') AS 'Nominal Transaksi'
+FROM
+  dbo.A a
+  INNER JOIN dbo.B b on a.[Kode Baru] = b.[Kode Toko]
+  OR a.[Kode Lama] = b.[Kode Toko]
+GROUP BY
+  a.[Kode Baru]
+ORDER BY
+  a.[Kode Baru];
+
+-- --------------------------------------------------------
+
+--
+-- 2. Query menampilkan daftar toko yang transaksi berdasar kode toko baru.
+--
+
+SELECT
+  a.[Kode Baru] as 'Kode Toko Baru'
+FROM
+  dbo.A a
+  INNER JOIN dbo.B b ON a.[Kode Baru] = b.[Kode Toko]
+  OR a.[Kode Lama] = b.[Kode Toko]
+GROUP BY
+  a.[Kode Baru]
+ORDER BY
+  a.[Kode Baru];
+
+-- --------------------------------------------------------
+
+--
+-- 3. Query menampilkan toko yang memiliki nominal transaksi terbesar berdasar kode toko baru.
+--
+
+SELECT
+  a.[Kode Baru] as 'Kode Toko Baru',
+  FORMAT(SUM(b.[Nominal Transaksi]), 'N2') AS 'Nominal Transaksi'
+FROM
+  dbo.A a
+  INNER JOIN dbo.B b ON a.[Kode Baru] = b.[Kode Toko]
+  OR a.[Kode Lama] = b.[Kode Toko]
+GROUP BY
+  a.[Kode Baru]
+HAVING
+  SUM(b.[Nominal Transaksi]) = (
+    SELECT
+      MAX(transaksi_per_toko)
+    FROM
+      (
+        SELECT
+          a.[Kode Baru],
+          SUM(b.[Nominal Transaksi]) AS transaksi_per_toko
+        FROM
+          dbo.A a
+          INNER JOIN dbo.B b ON a.[Kode Baru] = b.[Kode Toko]
+          OR a.[Kode Lama] = b.[Kode Toko]
+        GROUP BY
+          a.[Kode Baru]
+      ) x
+  );
+
+-- --------------------------------------------------------
+
+--
+-- 4. Query menampilkan nama sales terakhir di areanya.
+--
+
+SELECT
+  c.[Kode Toko] AS 'Kode Toko',
+  y.[Nama sales] AS 'Nama Sales'
+FROM
+  dbo.C c
+  INNER JOIN (
+    SELECT
+      d.[Kode Sales],
+      d.[Nama Sales],
+      d.[Area Sales]
+    FROM
+      dbo.D d
+      INNER JOIN (
+        SELECT
+          d.[Area Sales],
+          MAX(d.[Kode Sales]) AS last_kode_sales
+        FROM
+          dbo.D d
+        GROUP BY
+          d.[Area Sales]
+      ) x ON d.[Kode Sales] = x.last_kode_sales
+      AND d.[Area Sales] = x.[Area Sales]
+  ) y ON c.[Area Sales] = y.[Area Sales];
+
+-- --------------------------------------------------------
+
+--
+-- 5. Query menampilkan total nominal transaksi per sales terbaru.
+--
+
+SELECT
+  y.[Nama Sales] AS 'Nama Sales',
+  FORMAT(SUM(b.[Nominal Transaksi]), 'N2') AS 'Nominal Transaksi'
+FROM
+  dbo.C c
+  INNER JOIN (
+    SELECT
+      d.[Kode Sales],
+      d.[Nama Sales],
+      d.[Area Sales]
+    FROM
+      dbo.D d
+      INNER JOIN (
+        SELECT
+          d.[Area Sales],
+          MAX(d.[Kode Sales]) AS last_kode_sales
+        FROM
+          dbo.D d
+        GROUP BY
+          d.[Area Sales]
+      ) x ON d.[Kode Sales] = x.last_kode_sales
+      AND d.[Area Sales] = x.[Area Sales]
+  ) y ON c.[Area Sales] = y.[Area Sales]
+  INNER JOIN dbo.A a ON c.[Kode Toko] = a.[Kode Baru]
+  OR c.[Kode Toko] = a.[Kode Lama]
+  INNER JOIN dbo.B b ON a.[Kode Baru] = b.[Kode Toko]
+  OR a.[Kode Lama] = b.[Kode Toko]
+GROUP BY
+  y.[Nama Sales];
